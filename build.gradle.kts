@@ -1,6 +1,7 @@
 plugins {
     id("com.android.library")
     id("org.jetbrains.kotlin.android")
+    id("maven-publish")
 }
 
 android {
@@ -55,4 +56,17 @@ dependencies {
     compileOnly("androidx.compose.ui:ui:1.6.2")
     compileOnly("androidx.compose.material3:material3:1.2.0")
     compileOnly("androidx.compose.runtime:runtime:1.6.2")
+}
+
+afterEvaluate {
+    publishing {
+        publications {
+            create<MavenPublication>("release") {
+                from(components["release"])
+                groupId = "com.github.setsig"
+                artifactId = "setsig-android"
+                version = "1.0.0"
+            }
+        }
+    }
 }
