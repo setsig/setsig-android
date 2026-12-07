@@ -51,9 +51,17 @@ class SetsigClient(
     /**
      * Acquires a presigned URL to upload a visual proof photo directly to the cloud.
      */
-    suspend fun acquireVisualProofUploadURL(venueId: String): VerifyIntentResponse = withContext(Dispatchers.IO) {
+    suspend fun acquireVisualProofUploadURL(
+        venueId: String,
+        clientToken: String,
+        contentType: String = "image/webp"
+    ): VerifyIntentResponse = withContext(Dispatchers.IO) {
         val endpoint = "${config.baseUrl.trimEnd('/')}/v1/sessions/verify-intent"
-        val payload = mapOf("venue_id" to venueId)
+        val payload = mapOf(
+            "venue_id" to venueId,
+            "client_token" to clientToken,
+            "content_type" to contentType
+        )
         val jsonBody = gson.toJson(payload)
         executePost(endpoint, jsonBody, object : TypeToken<VerifyIntentResponse>() {})
     }
@@ -68,7 +76,7 @@ class SetsigClient(
             setRequestProperty("Content-Type", "application/json")
             setRequestProperty("Accept", "application/json")
             setRequestProperty("Authorization", "Bearer ${config.apiKey}")
-            setRequestProperty("X-Setsig-Client", "sdk-android/0.8.0")
+            setRequestProperty("X-Setsig-Client", "sdk-android/1.0.1")
         }
 
         try {
