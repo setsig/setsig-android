@@ -1,6 +1,8 @@
 package com.setsig.kiosk
 
+import android.graphics.Bitmap
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,7 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -24,14 +25,48 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.EncodeHintType
+import com.google.zxing.qrcode.QRCodeWriter
+import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import com.setsig.SetsigClient
 import com.setsig.model.KioskTokenResponse
 import kotlinx.coroutines.delay
+import java.net.URLEncoder
+
+private fun generateQrBitmap(content: String, sizePx: Int = 512): ImageBitmap? {
+    if (content.isBlank()) return null
+    return try {
+        val hints = mapOf(
+            EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.M,
+            EncodeHintType.MARGIN to 1,
+            EncodeHintType.CHARACTER_SET to "UTF-8"
+        )
+        val matrix = QRCodeWriter().encode(content, BarcodeFormat.QR_CODE, sizePx, sizePx, hints)
+        val width = matrix.width
+        val height = matrix.height
+        val pixels = IntArray(width * height)
+        for (y in 0 until height) {
+            val offset = y * width
+            for (x in 0 until width) {
+                pixels[offset + x] = if (matrix.get(x, y)) android.graphics.Color.BLACK else android.graphics.Color.WHITE
+            }
+        }
+        Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).apply {
+            setPixels(pixels, 0, width, 0, 0, width, height)
+        }.asImageBitmap()
+    } catch (_: Throwable) {
+        null
+    }
+}
 
 /**
  * Self-refreshing dynamic QR terminal display for Android POS, tablet kiosks, and gate terminals.
@@ -41,7 +76,8 @@ fun SetsigKioskComposable(
     client: SetsigClient,
     venueId: String,
     refreshIntervalSeconds: Int = 60,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    qrScanBaseUrl: String? = null
 ) {
     var tokenData by remember { mutableStateOf<KioskTokenResponse?>(null) }
     var secondsRemaining by remember { mutableIntStateOf(refreshIntervalSeconds) }
@@ -126,14 +162,33 @@ fun SetsigKioskComposable(
                         fontWeight = FontWeight.Medium
                     )
                 } else if (tokenData != null) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            text = "[ Dynamic QR Code ]",
-                            color = Color.White,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 14.sp
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
+                    val encodedContent = remember(tokenData!!.qrPayload, qrScanBaseUrl) {
+                        val base = qrScanBaseUrl?.trim()?.trimEnd('/')
+                        if (!base.isNullOrEmpty()) {
+                            "$base/verify/${URLEncoder.encode(tokenData!!.qrPayload, "UTF-8")}"
+                        } else {
+                            tokenData!!.qrPayload
+                        }
+                    }
+                    val qrBitmap = remember(encodedContent) {
+                        generateQrBitmap(encodedContent, 512)
+                    }
+                    if (qrBitmap != null) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(Color.White, shape = RoundedCornerShape(12.dp))
+                                .padding(8.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Image(
+                                bitmap = qrBitmap,
+                                contentDescription = "setsig Dynamic QR Code",
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Fit
+                            )
+                        }
+                    } else {
                         Text(
                             text = tokenData!!.tokenId.take(12),
                             color = Color(0xFFA1A1AA),
