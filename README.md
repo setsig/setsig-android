@@ -22,7 +22,7 @@ Add the dependency to your app module's `build.gradle.kts`:
 
 ```kotlin
 dependencies {
-    implementation("com.github.setsig:setsig-android:1.0.0")
+    implementation("com.github.setsig:setsig-android:1.0.2")
     
     // Coroutines & Play Integrity (optional but recommended for attestation)
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.0")
@@ -46,6 +46,9 @@ val client = SetsigClient(
 ### 2. Verify Physical Presence (Client/User Device)
 
 ```kotlin
+import com.setsig.model.ClientAttestation
+import com.setsig.model.ClientBinding
+import com.setsig.model.ClientTelemetry
 import com.setsig.model.VerifySessionRequest
 import com.setsig.integrity.PlayIntegrityHelper
 
@@ -54,19 +57,20 @@ val attestationToken = PlayIntegrityHelper.requestIntegrityToken(
     context = appContext,
     cloudProjectNumber = 123456789012L,
     clientToken = "usr_99812",
-    challenge = scannedTokenId
+    challenge = scannedQrPayload
 )
 
 // 2. Submit verification to setsig Core Engine
 val result = client.verifyPresence(
     VerifySessionRequest(
-        venueId = "ven_hq_ist_001",
-        tokenId = scannedTokenId,
-        clientToken = "usr_99812",
-        latitude = 41.0082,
-        longitude = 28.9784,
-        accuracy = 4.2,
-        attestationToken = attestationToken
+        qrPayload = scannedQrPayload,
+        clientBinding = ClientBinding(clientToken = "usr_99812"),
+        telemetry = ClientTelemetry(
+            latitude = 41.0082,
+            longitude = 28.9784,
+            accuracyMeters = 4.2
+        ),
+        attestation = attestationToken?.let { ClientAttestation(token = it) }
     )
 )
 
