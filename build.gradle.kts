@@ -67,7 +67,7 @@ afterEvaluate {
                 from(components["release"])
                 groupId = "com.github.setsig"
                 artifactId = "setsig-android"
-                version = "1.0.1"
+                version = "1.0.2"
             }
         }
     }
