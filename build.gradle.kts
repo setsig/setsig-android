@@ -48,12 +48,14 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.8.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.0")
     implementation("com.google.code.gson:gson:2.10.1")
+    implementation("com.google.zxing:core:3.5.3")
 
     // Optional / Provided for Play Integrity
     compileOnly("com.google.android.play:integrity:1.3.0")
 
     // Jetpack Compose (Optional / Provided for Kiosk UI)
     compileOnly("androidx.compose.ui:ui:1.6.2")
+    compileOnly("androidx.compose.foundation:foundation:1.6.2")
     compileOnly("androidx.compose.material3:material3:1.2.0")
     compileOnly("androidx.compose.runtime:runtime:1.6.2")
 }
@@ -65,7 +67,7 @@ afterEvaluate {
                 from(components["release"])
                 groupId = "com.github.setsig"
                 artifactId = "setsig-android"
-                version = "1.0.0"
+                version = "1.0.2"
             }
         }
     }
